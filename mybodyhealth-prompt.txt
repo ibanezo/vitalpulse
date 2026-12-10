@@ -1,0 +1,138 @@
+mybodyhealth
+
+give me now step by step guide how to run this loccally and how to test it
+
+Here's a complete, copy‑pasteable guide to run and test VitalPulse locally.
+
+---
+1. Prerequisites
+
+- Node.js 20+ — check with node -v
+- Ollama (https://ollama.com) — the free local AI model runtime (only needed for uploading new reports and generating analyses; the seeded demo data works without it)
+
+---
+2. One‑time setup
+
+# from the project root: /Users/sht/Documents/Private/Projects/mybodyhealth
+npm install                 # installs deps + auto-runs `prisma generate` (postinstall)
+cp .env.example .env        # defaults already point at Ollama on localhost
+npx prisma migrate dev      # creates the SQLite database (dev.db)
+npm run db:seed             # loads 5 sample reports so the app isn't empty
+
+3. Set up the local AI (Ollama)
+
+In a separate terminal, leave this running:
+
+ollama serve                # starts the model server on :11434
+
+Then pull the models (one‑time download):
+
+ollama pull qwen2.5         # used for extraction + analysis
+ollama pull llama3.2-vision # OPTIONAL: only for image (PNG/JPG) lab reports
+
+Verify it's up: curl http://localhost:11434/api/tags should return JSON.
+
+4. Run the app
+
+npm run dev
+
+Open http://localhost:3000 (if 3000 is busy, Next picks the next free port — check the terminal).
+
+---
+5. Testing
+
+A) Smoke test — no Ollama needed
+
+1. On the dashboard you should see 5 seeded reports.
+2. Click Winter Blood Panel → the Results tab shows 13 biomarkers with colored status badges and range meters.
+3. Trends tab → pick Vitamin D (25‑OH) → you should see it rise across 3 dates against its reference band.
+4. Analysis & Plan tab → the seeded report already has a full analysis (summary, systems, supplements, do's/don'ts).
+5. Edit a row: on the Results tab, click the ⋯ menu on any biomarker → Edit, change a value/status, Save → the table updates and a toast confirms. Try Add biomarker and Delete too.
+
+B) Test upload (needs Ollama running)
+
+Create a sample lab file to upload:
+
+cat > ~/Desktop/sample-labs.csv <<'EOF'
+Biomarker,Value,Unit,Reference Min,Reference Max
+Vitamin D (25-OH),19.5,ng/mL,30,100
+Ferritin,55,ng/mL,30,300
+Total Cholesterol,224,mg/dL,125,200
+HDL Cholesterol,42,mg/dL,40,90
+LDL Cholesterol,150,mg/dL,0,100
+HbA1c,5.9,%,4,5.6
+TSH,2.3,mIU/L,0.4,4
+EOF
+
+Then in the app:
+1. On the dashboard, drag sample-labs.csv into the upload box (or click to browse).
+2. Pick Document type = General Blood Panel, optionally set a test date.
+3. Click Upload & Analyze → you'll see a progress bar ("Extracting biomarkers with the local model…").
+4. On success you're redirected to the new report with the parsed biomarkers.
+5. Open the Analysis & Plan tab → click Generate analysis to produce a fresh AI plan.
+
+▎ Tip: also try a real blood‑panel PDF. For scanned/image PDFs (no text layer), export as PNG/JPG so it goes through the vision model.
+
+C) API testing with curl (optional)
+
+Non‑LLM CRUD works without Ollama:
+
+# list reports
+curl -s http://localhost:3000/api/reports | jq
+
+# create a report manually
+curl -s -X POST http://localhost:3000/api/reports \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Test Panel","category":"General Blood Panel","testDate":"2026-01-01",
+       "biomarkers":[{"name":"Vitamin D (25-OH)","value":18,"unit":"ng/mL","refMin":30,"refMax":100,"category":"Vitamins & Minerals","status":"LOW"}]}' | jq
+
+# trend history for one biomarker
+curl -s "http://localhost:3000/api/biomarkers/history?name=Vitamin%20D%20(25-OH)" | jq
+
+These need Ollama and will return 502 with "Is Ollama running?" if it's not:
+curl -s -X POST http://localhost:3000/api/analyze \
+  -H 'Content-Type: application/json' -d '{"reportId":"<paste-an-id>"}' | jq
+
+D) Static checks
+
+npm run build     # full typecheck + production build (should end with the route list)
+npm run lint      # eslint
+
+E) Reset to a clean slate anytime
+
+npm run db:reset  # drops, re-migrates, and re-seeds the database
+Inspect the DB visually: npm run db:studio.
+
+---
+Quick troubleshooting
+
+- "Could not reach the local LLM … Is Ollama running?" → start ollama serve and ollama pull qwen2.5; confirm LLM_BASE_URL in .env ends with /v1.
+- Upload says no text found → the PDF is a scan; upload it as PNG/JPG instead.
+- Weak/odd extraction → try a stronger model (ollama pull llama3.1, set LLM_MODEL=llama3.1), then fix any rows manually.
+- Port 3000 busy → use the URL Next prints in the terminal.
+
+---
+Want me to run the full flow right now (start Ollama check, launch the dev server, and exercise an upload end‑to‑end) so you can watch it work — or is this guide enough to take it from here?
+
+✻ Crunched for 47s
+
+❯ give me short explanation of what this project is about so i can use it with llm as prompt for further work.
+
+Here's a compact, paste‑ready context block:
+
+---
+VitalPulse — a local‑first personal health & biomarker tracker web app.
+
+What it does: Users upload lab reports (PDF/PNG/JPG/CSV). A local LLM extracts each biomarker (name, value, unit, reference range, category, status), which is stored in SQLite. The app shows a dashboard with a searchable/filterable results table (status badges + range meters), Recharts trend lines across reports, and an AI‑generated analysis (plain‑language summary, system‑by‑system breakdown, supplement suggestions, and do's/don'ts). Data stays entirely local.
+
+Stack: Next.js 16 (App Router, src/ dir, React 19, TypeScript) · Tailwind CSS v4 + shadcn/ui + Lucide + Recharts · Prisma 7 + SQLite (via the @prisma/adapter-better-sqlite3 driver adapter; client generated to src/generated/prisma) · Zod v4 for validation.
+
+AI: No vendor SDK — a free local model via Ollama (default qwen2.5) is called over plain fetch against an OpenAI‑compatible /v1/chat/completions endpoint. Structured output is enforced with a Zod→JSON‑Schema prompt plus robust JSON parsing and a one‑shot self‑repair retry. Configurable via LLM_BASE_URL / LLM_MODEL / LLM_VISION_MODEL.
+
+Data model (Prisma): MedicalReport → many Biomarker; MedicalReport → one Analysis (lists stored as JSON string columns). Cascade delete.
+
+Key files: src/lib/ — llm.ts (LLM client), ai.ts (parseReport/analyzeReport), extract.ts (file→text/image), types.ts (enums + Zod schemas), queries.ts (shared DB reads), api.ts (responses + Analysis (de)serialization), prisma.ts (client singleton). API routes under src/app/api/: upload, analyze, reports (+ [id], [id]/biomarkers), biomarkers/[id], biomarkers/history. Pages: src/app/page.tsx (dashboard), src/app/reports/[id]/page.tsx (report detail with Results/Trends/Analysis tabs).
+
+Conventions: API routes are runtime = "nodejs"; server components pass JSON‑serializable props to client components (Dates→ISO strings); biomarker status styling lives in biomarker-ui.ts; theme is an emerald/teal medical palette via CSS variables in globals.css (light + dark).
+
+Disclaimer: informational only — not medical advice.

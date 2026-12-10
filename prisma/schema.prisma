@@ -1,0 +1,59 @@
+// VitalPulse — Personal Health & Biomarker Tracker
+// Prisma schema. Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// A single uploaded medical test document (e.g. a blood panel PDF).
+model MedicalReport {
+  id         String      @id @default(uuid())
+  title      String
+  category   String // e.g. "Blood Test", "Allergy Test", "Hormone Panel"
+  testDate   DateTime
+  rawText    String? // Raw extracted text from the uploaded file
+  createdAt  DateTime    @default(now())
+  biomarkers Biomarker[]
+  analysis   Analysis?
+
+  @@index([testDate])
+  @@index([category])
+}
+
+/// A single measured biomarker belonging to a report.
+model Biomarker {
+  id          String        @id @default(uuid())
+  reportId    String
+  report      MedicalReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  name        String
+  standardName String? // Standard English name from the model; used to match trends across labs/languages
+  value       Float? // Numeric result
+  stringValue String? // Qualitative result (e.g. "Positive", "Reactive")
+  unit        String? // e.g. "ng/mL", "mg/dL", "IU/L"
+  refMin      Float? // Lower bound of the reference range
+  refMax      Float? // Upper bound of the reference range
+  refText     String? // Non-numeric reference range text
+  category    String // e.g. "Vitamins & Minerals", "Lipids", "Thyroid"
+  status      String // "OPTIMAL" | "NORMAL" | "LOW" | "HIGH" | "CRITICAL"
+
+  @@index([reportId])
+  @@index([name])
+}
+
+/// AI-generated analysis + action plan for a report (one-to-one).
+model Analysis {
+  id              String        @id @default(uuid())
+  reportId        String        @unique
+  report          MedicalReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  summary         String // Plain-language executive summary
+  supplementsJson String // JSON array of supplement recommendations
+  dosJson         String // JSON array of "What to Start Doing"
+  dontsJson       String // JSON array of "What to Avoid"
+  systemsJson     String? // JSON array of physiological-system breakdowns
+  createdAt       DateTime      @default(now())
+}
