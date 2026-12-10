@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Newsreader, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/site-header";
-import { DisclaimerBanner } from "@/components/disclaimer-banner";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Self-hosted by next/font: no requests to Google at runtime (DESIGN.md › Type).
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -25,19 +29,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${sourceSans.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col">
         <SiteHeader />
-        <DisclaimerBanner />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <main className="mx-auto w-full max-w-[1120px] flex-1 px-6 pt-12 pb-24">
           {children}
         </main>
-        <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground">
-          VitalPulse · Informational use only — not a substitute for professional
-          medical advice.
+        <footer className="border-t border-border">
+          <div className="mx-auto flex w-full max-w-[1120px] flex-wrap justify-between gap-x-6 gap-y-2 px-6 py-7 text-meta text-muted-foreground">
+            <p>
+              VitalPulse · Informational use only — not a substitute for professional
+              medical advice.
+            </p>
+            <p>Your data stays local — parsing runs on your own machine.</p>
+          </div>
         </footer>
-        <Toaster richColors position="top-center" />
+        <Toaster position="top-center" />
       </body>
     </html>
   );

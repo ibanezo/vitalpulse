@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { UploadCloud, FileText, X, Loader2 } from "lucide-react";
+import { Upload, FileText, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
@@ -82,14 +82,20 @@ export function UploadDropzone() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Drop area. The chosen file is shown OUTSIDE it, so the remove button
+          is never a control nested inside another control. */}
       <div
         role="button"
-        tabIndex={0}
+        tabIndex={busy ? -1 : 0}
+        aria-disabled={busy}
+        aria-label={file ? `Replace ${file.name}` : "Choose a lab report to upload"}
         onClick={() => !busy && inputRef.current?.click()}
         onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && !busy)
+          if ((e.key === "Enter" || e.key === " ") && !busy) {
+            e.preventDefault();
             inputRef.current?.click();
+          }
         }}
         onDragOver={(e) => {
           e.preventDefault();
@@ -102,11 +108,9 @@ export function UploadDropzone() {
           if (!busy) onFiles(e.dataTransfer.files);
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors",
-          dragging
-            ? "border-primary bg-primary/5"
-            : "border-border hover:border-primary/50 hover:bg-muted/40",
-          busy && "pointer-events-none opacity-70",
+          "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-dashed bg-background px-6 py-9 text-center transition-colors duration-150",
+          dragging ? "border-primary bg-brand-tint" : "border-control hover:bg-white",
+          busy && "pointer-events-none opacity-60",
         )}
       >
         <input
@@ -116,41 +120,35 @@ export function UploadDropzone() {
           className="hidden"
           onChange={(e) => onFiles(e.target.files)}
         />
-        {file ? (
-          <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
-            <FileText className="size-4 text-primary" />
-            <span className="max-w-[240px] truncate font-medium">{file.name}</span>
-            {!busy && (
-              <button
-                type="button"
-                aria-label="Remove file"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setFile(null);
-                }}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-        ) : (
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <UploadCloud className="size-6" />
-          </span>
-        )}
-        <div className="space-y-1">
-          <p className="text-sm font-medium">
-            {file ? "Ready to analyze" : "Drag & drop a lab report, or click to browse"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Supports PDF, PNG, JPG, and CSV (max 15 MB)
-          </p>
-        </div>
+        <Upload aria-hidden="true" className="mb-1 size-7 text-primary" strokeWidth={1.6} />
+        <p className="font-semibold">
+          {file ? "Ready to analyze" : "Drag & drop a lab report, or click to browse"}
+        </p>
+        <p className="text-[0.9375rem] text-muted-foreground">
+          Supports PDF, PNG, JPG, and CSV (max 15 MB)
+        </p>
       </div>
 
+      {file && (
+        <div className="flex items-center gap-3 rounded-md border border-border bg-background py-1 pr-1 pl-4">
+          <FileText aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate font-semibold">{file.name}</span>
+          {!busy && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`Remove ${file.name}`}
+              onClick={() => setFile(null)}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="doc-type">Document type</Label>
           <Select value={category} onValueChange={setCategory} disabled={busy}>
             <SelectTrigger id="doc-type" className="w-full">
@@ -165,11 +163,12 @@ export function UploadDropzone() {
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="test-date">Test date (optional)</Label>
           <Input
             id="test-date"
             type="date"
+            className="num"
             value={testDate}
             onChange={(e) => setTestDate(e.target.value)}
             disabled={busy}
@@ -179,15 +178,15 @@ export function UploadDropzone() {
 
       {busy && (
         <div className="space-y-2">
-          <Progress value={progress} />
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
+          <Progress value={progress} aria-label="Upload progress" />
+          <p role="status" className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
+            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
             {phase}
           </p>
         </div>
       )}
 
-      <Button onClick={submit} disabled={!file || busy} className="w-full">
+      <Button onClick={submit} disabled={!file || busy} size="lg" className="w-full">
         {busy ? "Analyzing…" : "Upload & Analyze"}
       </Button>
     </div>

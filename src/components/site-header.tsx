@@ -1,20 +1,20 @@
 import Link from "next/link";
-import { Activity } from "lucide-react";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Activity className="size-5" />
-          </span>
-          <span className="text-lg font-semibold tracking-tight">
-            Vital<span className="text-primary">Pulse</span>
-          </span>
+    <header className="border-b border-border bg-background">
+      <div className="mx-auto flex h-18 max-w-[1120px] items-center justify-between gap-6 px-6">
+        <Link
+          href="/"
+          className="flex min-h-11 items-center font-heading text-[1.625rem] font-medium tracking-[-0.01em] text-foreground no-underline"
+        >
+          VitalPulse
         </Link>
-        <nav className="flex items-center gap-4 text-sm text-muted-foreground">
-          <Link href="/" className="transition-colors hover:text-foreground">
+        <nav aria-label="Main">
+          <Link
+            href="/"
+            className="flex min-h-11 items-center px-2 font-semibold text-ink-2 no-underline transition-colors duration-150 hover:text-foreground"
+          >
             Dashboard
           </Link>
         </nav>

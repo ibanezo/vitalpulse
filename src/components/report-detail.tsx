@@ -5,16 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Trash2,
-  TableProperties,
-  TrendingUp,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SummaryCards } from "@/components/summary-cards";
 import { BiomarkerTable } from "@/components/biomarker-table";
@@ -99,57 +91,34 @@ export function ReportDetail({
     trendableNames[0];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          href="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to dashboard
-        </Link>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-tight">{report.title}</h1>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <Badge variant="secondary">{report.category}</Badge>
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="size-4" />
-                {format(new Date(report.testDate), "d MMMM yyyy")}
-              </span>
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={deleteReport}
-            className="text-rose-600 hover:text-rose-700 dark:text-rose-400"
-          >
-            <Trash2 className="size-4" />
-            Delete report
-          </Button>
-        </div>
+    <div>
+      <Link
+        href="/"
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink-2 no-underline transition-colors duration-150 hover:text-foreground"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to dashboard
+      </Link>
+
+      <header className="mt-5">
+        <h1 className="text-[2.25rem] leading-[1.1] sm:text-[2.75rem]">{report.title}</h1>
+        <p className="num mt-2.5 text-[1.0625rem] text-ink-2">
+          {report.category} · {format(new Date(report.testDate), "d MMMM yyyy")}
+        </p>
+      </header>
+
+      <div className="mt-8">
+        <SummaryCards biomarkers={biomarkers} />
       </div>
 
-      <SummaryCards biomarkers={biomarkers} />
-
-      <Tabs defaultValue="results">
-        <TabsList>
-          <TabsTrigger value="results">
-            <TableProperties className="size-4" />
-            Results
-          </TabsTrigger>
-          <TabsTrigger value="trends">
-            <TrendingUp className="size-4" />
-            Trends
-          </TabsTrigger>
-          <TabsTrigger value="analysis">
-            <Sparkles className="size-4" />
-            Analysis &amp; Plan
-          </TabsTrigger>
+      <Tabs defaultValue="results" className="mt-10 gap-0">
+        <TabsList aria-label="Report sections">
+          <TabsTrigger value="results">Results</TabsTrigger>
+          <TabsTrigger value="trends">Trends</TabsTrigger>
+          <TabsTrigger value="analysis">Analysis &amp; Plan</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="results" className="mt-6">
+        <TabsContent value="results" className="mt-8">
           <BiomarkerTable
             biomarkers={biomarkers}
             onAdd={() => {
@@ -164,11 +133,11 @@ export function ReportDetail({
           />
         </TabsContent>
 
-        <TabsContent value="trends" className="mt-6">
+        <TabsContent value="trends" className="mt-8">
           <TrendViewer names={trendableNames} defaultName={defaultTrend} />
         </TabsContent>
 
-        <TabsContent value="analysis" className="mt-6">
+        <TabsContent value="analysis" className="mt-10">
           <AnalysisPanel
             reportId={report.id}
             analysis={analysis}
@@ -176,6 +145,18 @@ export function ReportDetail({
           />
         </TabsContent>
       </Tabs>
+
+      {/* Destructive action kept apart from reading and primary actions. */}
+      <section
+        aria-label="Report management"
+        className="mt-24 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5"
+      >
+        <span className="text-[0.9375rem] text-muted-foreground">Report management</span>
+        <Button variant="destructive" onClick={deleteReport}>
+          <Trash2 aria-hidden="true" />
+          Delete report
+        </Button>
+      </section>
 
       <BiomarkerDialog
         open={dialogOpen}
@@ -190,6 +171,15 @@ export function ReportDetail({
 }
 
 function toDraft(b: ClientBiomarker): BiomarkerDraft {
-  const { id: _id, reportId: _reportId, ...draft } = b;
-  return draft;
+  return {
+    name: b.name,
+    value: b.value,
+    stringValue: b.stringValue,
+    unit: b.unit,
+    refMin: b.refMin,
+    refMax: b.refMax,
+    refText: b.refText,
+    category: b.category,
+    status: b.status,
+  };
 }

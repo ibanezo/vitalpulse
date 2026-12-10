@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -24,6 +24,7 @@ import {
   BIOMARKER_CATEGORIES,
   BIOMARKER_STATUSES,
 } from "@/lib/types";
+import { statusLabel } from "@/lib/biomarker-ui";
 import type { BiomarkerDraft } from "@/lib/client-types";
 
 const EMPTY: BiomarkerDraft = {
@@ -53,9 +54,13 @@ export function BiomarkerDialog({
   const [saving, setSaving] = useState(false);
   const isEdit = initial !== null;
 
-  useEffect(() => {
+  // Reset the form each time the dialog opens (state adjusted during render,
+  // React's recommended alternative to setting state in an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setDraft(initial ?? EMPTY);
-  }, [open, initial]);
+  }
 
   function num(v: string): number | null {
     if (v.trim() === "") return null;
@@ -88,8 +93,8 @@ export function BiomarkerDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4 py-2">
-          <div className="space-y-1.5">
+        <div className="grid gap-5 py-1">
+          <div className="space-y-2">
             <Label htmlFor="bm-name">Name</Label>
             <Input
               id="bm-name"
@@ -99,8 +104,8 @@ export function BiomarkerDialog({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
               <Label htmlFor="bm-value">Value (numeric)</Label>
               <Input
                 id="bm-value"
@@ -110,7 +115,7 @@ export function BiomarkerDialog({
                 onChange={(e) => setDraft({ ...draft, value: num(e.target.value) })}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="bm-unit">Unit</Label>
               <Input
                 id="bm-unit"
@@ -121,7 +126,7 @@ export function BiomarkerDialog({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="bm-strval">Qualitative value (optional)</Label>
             <Input
               id="bm-strval"
@@ -133,8 +138,8 @@ export function BiomarkerDialog({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
               <Label htmlFor="bm-min">Ref min</Label>
               <Input
                 id="bm-min"
@@ -144,7 +149,7 @@ export function BiomarkerDialog({
                 onChange={(e) => setDraft({ ...draft, refMin: num(e.target.value) })}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="bm-max">Ref max</Label>
               <Input
                 id="bm-max"
@@ -154,7 +159,7 @@ export function BiomarkerDialog({
                 onChange={(e) => setDraft({ ...draft, refMax: num(e.target.value) })}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="bm-reftext">Ref text</Label>
               <Input
                 id="bm-reftext"
@@ -167,14 +172,14 @@ export function BiomarkerDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Category</Label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="bm-category">Category</Label>
               <Select
                 value={draft.category}
                 onValueChange={(v) => setDraft({ ...draft, category: v })}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="bm-category" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -186,19 +191,19 @@ export function BiomarkerDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Status</Label>
+            <div className="space-y-2">
+              <Label htmlFor="bm-status">Status</Label>
               <Select
                 value={draft.status}
                 onValueChange={(v) => setDraft({ ...draft, status: v })}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="bm-status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {BIOMARKER_STATUSES.map((s) => (
                     <SelectItem key={s} value={s}>
-                      {s}
+                      {statusLabel(s).label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -212,7 +217,7 @@ export function BiomarkerDialog({
             Cancel
           </Button>
           <Button onClick={save} disabled={saving || !draft.name.trim()}>
-            {saving && <Loader2 className="size-4 animate-spin" />}
+            {saving && <Loader2 aria-hidden="true" className="animate-spin" />}
             {isEdit ? "Save changes" : "Add biomarker"}
           </Button>
         </DialogFooter>

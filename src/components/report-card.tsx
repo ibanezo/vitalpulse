@@ -1,47 +1,45 @@
 import Link from "next/link";
 import { format } from "date-fns";
-import { CalendarDays, FlaskConical, AlertTriangle, Sparkles } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import type { ReportSummary } from "@/lib/queries";
 
+/**
+ * One report as a row in the dashboard list (DESIGN.md: lists, not card grids).
+ * Status is written out ("3 outside range"), never colour alone.
+ */
 export function ReportCard({ report }: { report: ReportSummary }) {
-  return (
-    <Link href={`/reports/${report.id}`} className="group block">
-      <Card className="h-full gap-3 p-5 transition-all group-hover:border-primary/40 group-hover:shadow-md">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate font-semibold">{report.title}</h3>
-            <p className="text-xs text-muted-foreground">{report.category}</p>
-          </div>
-          {report.hasAnalysis && (
-            <Badge
-              variant="secondary"
-              className="shrink-0 gap-1 border-primary/20 bg-primary/10 text-primary"
-            >
-              <Sparkles className="size-3" />
-              Analyzed
-            </Badge>
-          )}
-        </div>
+  const flagged = report.flaggedCount;
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" />
-            {format(new Date(report.testDate), "d MMM yyyy")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <FlaskConical className="size-3.5" />
-            {report.biomarkerCount} markers
-          </span>
-          {report.flaggedCount > 0 && (
-            <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="size-3.5" />
-              {report.flaggedCount} flagged
-            </span>
-          )}
-        </div>
-      </Card>
+  return (
+    <Link
+      href={`/reports/${report.id}`}
+      className="group flex min-h-11 flex-wrap items-baseline gap-x-8 gap-y-1.5 px-2 py-5 text-foreground no-underline transition-colors duration-150 hover:bg-stone"
+    >
+      <span className="num w-[7.5rem] shrink-0 text-[0.9375rem] text-muted-foreground">
+        {format(new Date(report.testDate), "d MMM yyyy")}
+      </span>
+
+      <span className="min-w-0 flex-[1_1_280px]">
+        <span className="block font-heading text-[1.375rem] leading-snug group-hover:underline group-hover:decoration-1">
+          {report.title}
+        </span>
+        <span className="mt-0.5 block text-[0.9375rem] text-muted-foreground">
+          {report.category}
+        </span>
+      </span>
+
+      <span className="num w-[7rem] shrink-0 text-[0.9375rem] text-ink-2">
+        {report.biomarkerCount} markers
+      </span>
+
+      <span
+        className={`num w-[10rem] shrink-0 text-[0.9375rem] ${flagged > 0 ? "text-warn" : "text-ok"}`}
+      >
+        {flagged > 0 ? `${flagged} outside range` : "All in range"}
+      </span>
+
+      <span className="w-[5.5rem] shrink-0 text-[0.9375rem] text-ok">
+        {report.hasAnalysis ? "Analyzed" : ""}
+      </span>
     </Link>
   );
 }
